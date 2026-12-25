@@ -23,7 +23,7 @@ AquaGrid Core stores water zones and works out each zone's status from its water
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
     C["Client"] --> F["JwtAuthenticationFilter"] --> Ctl["Controllers<br/>DTO validation"]
     Ctl --> S["Services<br/>status rules"] --> R["JPA repositories"] --> DB[("PostgreSQL")]
     Ctl -.-> M["WaterZoneMapper<br/>entity and DTO"]
