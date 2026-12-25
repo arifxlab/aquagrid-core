@@ -1,187 +1,92 @@
-# AquaGrid Core 🌊
+# AquaGrid Core
 
-AquaGrid Core is a Spring Boot-based backend system for managing water distribution zones with real-time monitoring, analytics-ready structure, and enterprise-grade API design.
+**Spring Boot REST API for managing water distribution zones, secured with JWT.**
 
----
+AquaGrid Core stores water zones and works out each zone's status from its water level, so clients cannot set a status that contradicts the reading.
 
-## 🚀 Tech Stack
+**Stack:** Java 21 · Spring Boot 4 · Spring Security · Spring Data JPA · PostgreSQL · JJWT · springdoc OpenAPI · Maven
 
-- Java 21
-- Spring Boot 4
-- Spring Data JPA
-- Spring Security
-- PostgreSQL
-- Hibernate
-- JWT (Authentication layer - in progress)
-- Swagger / OpenAPI
-- Maven
+## Features
 
----
+- Registration and login with BCrypt-hashed passwords and one-hour JWTs
+- Stateless security: everything except auth and the API docs needs a token
+- Create, read, update and delete zones, with pagination, sorting, city search and status filter
+- Bean Validation, unique zone names, and one consistent response format for data and errors
+- Automatic created and updated timestamps through JPA auditing
 
-## 🏗 Architecture
+| Water level | Status |
+|---|---|
+| 0–40 | `CRITICAL` |
+| above 40, up to 70 | `WARNING` |
+| above 70, up to 100 | `ACTIVE` |
 
-This project follows a clean layered architecture:
+## Architecture
 
+```mermaid
+flowchart LR
+    C["Client"] --> F["JwtAuthenticationFilter"] --> Ctl["Controllers<br/>DTO validation"]
+    Ctl --> S["Services<br/>status rules"] --> R["JPA repositories"] --> DB[("PostgreSQL")]
+    Ctl -.-> M["WaterZoneMapper<br/>entity and DTO"]
+    S -.->|"exceptions"| H["GlobalExceptionHandler"]
+```
 
-Controller → Service → Repository → Database
+## API
 
+| Method | Route | Purpose |
+|---|---|---|
+| `POST` | `/api/auth/register`, `/api/auth/login` | Create an account; get a token |
+| `POST` `GET` | `/api/zones` | Create; list with `page`, `size` and `sortBy` |
+| `GET` `PUT` `DELETE` | `/api/zones/{id}` | Read, update, delete |
+| `GET` | `/api/zones/search?city=` | Find by city |
+| `GET` | `/api/zones/status/{status}` | Filter by status |
 
-With additional layers:
-
-- DTO Layer (Request/Response separation)
-- Mapper Layer (Entity ↔ DTO conversion)
-- Exception Handling Layer (Global errors)
-- Security Layer (JWT-based auth in progress)
-
----
-
-## 📦 Features
-
-### ✅ Completed Features
-
-- CRUD operations for Water Zones
-- Pagination, Sorting, Filtering
-- Search by city
-- Status management (ACTIVE / WARNING / CRITICAL)
-- Duplicate zone prevention
-- Global exception handling
-- Validation (DTO-based)
-- PostgreSQL integration
-- Swagger API documentation
-- Clean REST API design
-
----
-
-## 📡 API Endpoints
-
-### Zone APIs
-
-| Method | Endpoint |
-|--------|----------|
-| POST | `/api/zones` |
-| GET | `/api/zones` |
-| GET | `/api/zones/{id}` |
-| PUT | `/api/zones/{id}` |
-| DELETE | `/api/zones/{id}` |
-| GET | `/api/zones/search?city=` |
-| GET | `/api/zones/status/{status}` |
-
----
-
-## 📖 Swagger UI
-
-
-http://localhost:8080/swagger-ui.html
-
-
----
-
-## 🔐 Security (Upcoming)
-
-- JWT Authentication
-- Role-based access (ADMIN / USER)
-- Secure endpoints
-
----
-
-## 📊 Example Response
+```bash
+curl -X POST http://localhost:8080/api/zones \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"zoneName": "Karachi Central", "city": "Karachi", "waterLevel": 65}'
+```
 
 ```json
 {
   "success": true,
-  "message": "Water zone created successfully",
-  "data": {
-    "id": 1,
-    "zoneName": "Karachi Central",
-    "city": "Karachi",
-    "waterLevel": 65,
-    "status": "WARNING"
-  }
+  "message": "Zone created successfully",
+  "data": {"id": 1, "zoneName": "Karachi Central", "city": "Karachi", "waterLevel": 65.0, "status": "WARNING"},
+  "errorCode": null
 }
-🛠 Current Status
+```
 
-✔ Backend fully functional
-✔ Production-style architecture
-🔄 JWT authentication in progress
-🔜 Unit testing + logging improvements
+The response also includes timestamps. Errors use the same shape: a duplicate name returns `409` with `ZONE_ALREADY_EXISTS`, and invalid input returns `400` with `VALIDATION_ERROR`.
 
-🎯 Goal
+## Run it locally
 
-To build an enterprise-level backend system suitable for:
+You need JDK 21 and PostgreSQL. Docker is an easy way to get the database:
 
-Smart city water monitoring
-Real-time analytics systems
-Scalable microservice architecture transition
-👨‍💻 Author
+```bash
+git clone https://github.com/arifxlab/aquagrid-core.git
+cd aquagrid-core
 
-Arif Khan (Software Engineering Student)
+docker run -d --name aquagrid-postgres -p 5432:5432 \
+  -e POSTGRES_DB=aquagrid -e POSTGRES_PASSWORD=change-me postgres:17
 
+export SPRING_DATASOURCE_PASSWORD=change-me     # PowerShell: $env:SPRING_DATASOURCE_PASSWORD="change-me"
+sh mvnw spring-boot:run                         # Windows: .\mvnw.cmd spring-boot:run
+```
 
----
+Swagger UI is at <http://localhost:8080/swagger-ui.html>. Use `SPRING_DATASOURCE_URL` and `SPRING_DATASOURCE_USERNAME` to point at a different database. Hibernate creates the tables on startup.
 
-# 🧾 STEP 2 — REQUIREMENTS FILE (ADD THIS)
+## Tests
 
-Create a new file:
+```bash
+sh mvnw test      # needs the database running
+```
 
-```text
-REQUIREMENTS.md
+There is currently one test, which checks that the application context starts.
 
-Then add:
+Last verified December 2026 with JDK 21 in a Linux container: the build passed, and registration, login, zone creation, listing, duplicate handling, validation errors and rejection of missing or invalid tokens were checked against the running service.
 
-# AquaGrid Core - Requirements
+## Limitations
 
-## Functional Requirements
-
-### Water Zone Management
-- Create water zones
-- Update water zones
-- Delete water zones
-- Retrieve zone details
-- List all zones with pagination
-
-### Search & Filtering
-- Search zones by city
-- Filter by status (ACTIVE, WARNING, CRITICAL)
-- Sort results by fields (id, waterLevel, etc.)
-
-### Validation
-- Zone name must not be empty
-- City must not be empty
-- Water level must be within valid range
-- Duplicate zone names not allowed
-
----
-
-## System Requirements
-
-- Java 21+
-- Spring Boot 4+
-- PostgreSQL 14+
-- Maven 3.8+
-
----
-
-## API Standards
-
-- RESTful architecture
-- Standard HTTP status codes
-- Consistent response wrapper
-- JSON-based communication
-
----
-
-## Security (Planned)
-
-- JWT authentication
-- Role-based access control
-- Secure API endpoints
-
----
-
-## Non-Functional Requirements
-
-- Scalable architecture
-- Clean layered design
-- Maintainable code structure
-- Logging support (future)
-- Unit testing coverage (future)
+- **The JWT signing key is a constant in `JwtService`.** It must move to external configuration before any deployment.
+- Users have a role, but no endpoint checks it yet. Any signed-in user can manage zones.
+- The schema comes from `ddl-auto=update`; there are no versioned migrations.
+- There are no unit or API tests yet.

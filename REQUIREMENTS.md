@@ -20,9 +20,9 @@
 - Proper HTTP status codes
 - Consistent response wrapper
 
-## Security (Upcoming)
-- JWT authentication
-- Role-based access control
+## Security
+- JWT authentication (implemented)
+- Role-based access control (planned; roles are stored but not enforced)
 
 ## Non-Functional Requirements
 - Scalable architecture
